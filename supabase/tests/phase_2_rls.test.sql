@@ -75,7 +75,12 @@ values
   ('00000000-0000-0000-0000-00000000a004', 'authenticated', 'authenticated', 'disabled-admin@test.local', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
   ('00000000-0000-0000-0000-00000000a005', 'authenticated', 'authenticated', 'disabled-tenant@test.local', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now());
 
-select is((select count(*) from public.profiles), 5::bigint, 'the auth trigger creates every profile');
+select is(
+  (select count(*) from public.profiles
+   where id between '00000000-0000-0000-0000-00000000a001' and '00000000-0000-0000-0000-00000000a005'),
+  5::bigint,
+  'the auth trigger creates every fixture profile'
+);
 select is(
   (select count(*) from public.profiles where role = 'client' and status = 'disabled'),
   5::bigint,
@@ -220,7 +225,12 @@ select is(
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000a001';
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
 
-select is((select count(*) from public.profiles), 5::bigint, 'an active admin sees all profiles');
+select is(
+  (select count(*) from public.profiles
+   where id between '00000000-0000-0000-0000-00000000a001' and '00000000-0000-0000-0000-00000000a005'),
+  5::bigint,
+  'an active admin sees all fixture profiles'
+);
 select is((select count(*) from public.clients), 3::bigint, 'an active admin sees all clients');
 select is((select count(*) from public.client_users), 3::bigint, 'an active admin sees all memberships');
 select is(

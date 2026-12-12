@@ -18,6 +18,11 @@
     X-Frame-Options = "DENY"
 
 [[headers]]
+  for = "/login"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"

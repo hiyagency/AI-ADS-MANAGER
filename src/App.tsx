@@ -23,7 +23,8 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage key="login" />} />
+        <Route path="/forgot-password" element={<LoginPage key="reset" reset />} />
         <Route element={<RequireRole allowedRoles={['client']} />}>
           <Route path="/dashboard" element={<ClientPortalPage />} />
         </Route>

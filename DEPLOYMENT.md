@@ -6,10 +6,12 @@ The repository is connected to GitHub, Supabase project `gaymobhfserwkrnllygt`, 
 
 1. Confirm every database command targets project `gaymobhfserwkrnllygt` before applying it.
 2. Review migration history, apply new migrations in timestamp order, and run every suite in `supabase/tests`.
-4. Run Supabase database advisors and resolve security or performance findings.
-5. Disable public email sign-up. Configure the Site URL and redirect allowlist for the Netlify preview URL and, later, `https://ads.hiy.agency/login`.
-6. Create the first Auth user in the Dashboard, then promote its exact UUID to an active admin using the SQL documented in `README.md`.
-7. Configure a production SMTP provider and customize the client invitation template.
+3. Run Supabase database advisors and resolve security or performance findings.
+4. Disable public email sign-up. Set the Site URL to `https://ads.hiy.agency` and allow the exact redirect `https://ads.hiy.agency/login` for invites and recovery.
+5. Verify an active HIY administrator can sign in. If the first admin is still needed, create the Auth user in the Dashboard and promote its exact UUID using the SQL in `README.md`.
+6. Configure custom SMTP in Authentication → Emails for delivery to external client addresses. Keep provider link tracking disabled for these emails.
+7. Use the standard Supabase confirmation URL in both templates, or use `{{ .SiteURL }}/login?type=invite&token_hash={{ .TokenHash }}` for invitations and `{{ .SiteURL }}/login?type=recovery&token_hash={{ .TokenHash }}` for recovery. The portal supports both formats.
+8. Test with a controlled external inbox. Assign a package in Admin → Clients, open the invitation, verify the link, set a password, and sign in at `/login`. Verify the assigned package and payment ledger, then repeat with Forgot your password. Use a separate browser session from the admin.
 
 ## 2. Meta
 

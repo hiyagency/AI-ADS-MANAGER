@@ -33,3 +33,15 @@ export const supabase: SupabaseClient<Database> | null = supabaseConfiguration.c
       },
     })
   : null
+
+export function createPasswordLinkClient() {
+  if (!supabaseConfiguration.configured) return null
+  return createClient<Database>(supabaseUrl, supabasePublishableKey, {
+    auth: {
+      storageKey: 'hiy-password-link',
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  })
+}
