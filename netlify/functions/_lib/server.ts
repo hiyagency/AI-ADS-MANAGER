@@ -56,7 +56,7 @@ export async function requireAdmin(request: Request): Promise<{ profile: Profile
   const env = serverEnvironment()
   const userClient = createClient<Database>(env.supabaseUrl, env.publishableKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    global: { headers: { authorization: `Bearer ${token}` } },
+    global: { headers: { Authorization: `Bearer ${token}` } },
   })
   const { data: userData, error: userError } = await userClient.auth.getUser(token)
   if (userError || !userData.user) throw new Response(JSON.stringify({ error: 'Your secure session is invalid or expired.' }), { status: 401 })

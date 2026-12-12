@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 
 const read = (path: string) => readFileSync(resolve(path), 'utf8')
@@ -20,6 +21,27 @@ describe('trusted server boundaries', () => {
     expect(server).toContain("profile.role !== 'admin'")
     expect(server).toContain("profile.status !== 'active'")
     expect(invite).toContain('requireAdmin(request)')
+  })
+
+  it('sends exactly one user bearer credential to Supabase Auth', async () => {
+    const userAuthorization = server.match(/global: \{ headers: \{ (\w+):/)
+    expect(userAuthorization).not.toBeNull()
+    const headerName = userAuthorization![1]
+    const token = 'test-user-token'
+    const client = createClient('https://example.supabase.co', 'test-publishable-key', {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: {
+        headers: { [headerName]: `Bearer ${token}` },
+        fetch: async (_url, options) => {
+          expect(new Headers(options?.headers).get('authorization')).toBe(`Bearer ${token}`)
+          return Response.json({ id: 'test-user' })
+        },
+      },
+    })
+
+    const { data, error } = await client.auth.getUser(token)
+    expect(error).toBeNull()
+    expect(data.user?.id).toBe('test-user')
   })
 
   it('rolls back a newly invited Auth user when tenant attachment fails', () => {
