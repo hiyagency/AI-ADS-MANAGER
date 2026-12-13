@@ -48,7 +48,7 @@ export function requirePost(request: Request) {
   if (request.method !== 'POST') throw new Response(JSON.stringify({ error: 'Method not allowed.' }), { status: 405, headers: { allow: 'POST' } })
 }
 
-export async function requireAdmin(request: Request): Promise<{ profile: Profile; admin: AdminClient }> {
+export async function authenticatedClient(request: Request) {
   const authorization = request.headers.get('authorization') ?? ''
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]
   if (!token) throw new Response(JSON.stringify({ error: 'Authentication is required.' }), { status: 401 })
@@ -61,7 +61,12 @@ export async function requireAdmin(request: Request): Promise<{ profile: Profile
   const { data: userData, error: userError } = await userClient.auth.getUser(token)
   if (userError || !userData.user) throw new Response(JSON.stringify({ error: 'Your secure session is invalid or expired.' }), { status: 401 })
 
-  const { data: profileData, error: profileError } = await userClient.from('profiles').select('*').eq('id', userData.user.id).maybeSingle()
+  return { userClient, userId: userData.user.id }
+}
+
+export async function requireAdmin(request: Request): Promise<{ profile: Profile; admin: AdminClient }> {
+  const { userClient, userId } = await authenticatedClient(request)
+  const { data: profileData, error: profileError } = await userClient.from('profiles').select('*').eq('id', userId).maybeSingle()
   const profile = profileData as Profile | null
   if (profileError || !profile || profile.role !== 'admin' || profile.status !== 'active') {
     throw new Response(JSON.stringify({ error: 'Active HIY administrator access is required.' }), { status: 403 })

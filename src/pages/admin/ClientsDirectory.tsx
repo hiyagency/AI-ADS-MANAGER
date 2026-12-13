@@ -61,7 +61,9 @@ export function ClientsDirectory() {
       <ul className="directory-list">
         {visible.map((client) => (
           <li key={client.id} className="directory-entry">
-            <div><h2>{client.name}</h2>{client.status !== 'active' && <small>Workspace disabled</small>}</div>
+            <div><h2>{client.name}</h2>{client.status !== 'active' && <small>Workspace disabled</small>}
+              {client.accounts.some(account => account.active) && <a className="underline" href={`/admin/clients/${client.id}/preview`}>View client report</a>}
+            </div>
             <div><span className="directory-label">Login</span>
               {client.logins.map((login) => (
                 <div key={login.id} className="directory-login">

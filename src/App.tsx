@@ -24,6 +24,7 @@ export default function App() {
           <Route path="/dashboard" element={<ClientPortalPage />} />
         </Route>
         <Route element={<RequireRole allowedRoles={['admin']} />}>
+          <Route path="/admin/clients/:clientId/preview" element={<ClientPortalPage />} />
           <Route path="/admin" element={<AdminSuspense><AdminShell /></AdminSuspense>}>
             <Route index element={<Navigate to="/admin/clients" replace />} />
             <Route path="clients" element={<AdminSuspense><AdminClientsPage /></AdminSuspense>} />

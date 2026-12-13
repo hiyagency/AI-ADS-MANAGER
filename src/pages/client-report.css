@@ -1,0 +1,29 @@
+.client-report { min-height: 100vh; background: #f6f8fc; color: #102746; color-scheme: light; font-variant-numeric: tabular-nums; }
+.client-report > header, .client-report main { width: min(1010px, 93%); margin: auto; }
+.client-report > header { padding: 16px 0; border-bottom: 1px solid #ced9e9; }
+.client-report main { padding: 42px 0 88px; overflow-wrap: anywhere; }
+.client-report h1 { font-size: clamp(28px,5vw,46px); letter-spacing: -.045em; font-weight: 720; }
+.client-report h2 { margin: 36px 0 4px; font-size: 26px; letter-spacing: -.035em; font-weight: 670; }
+.client-report h3 { font-weight: 660; font-size: 18px; }
+.client-report p, .client-report small { color: #475f7c; font-size: 14px; margin-top: 5px; }
+.client-report .brand-product-name small { font-size: 9px; }
+.client-report button, .client-report a { color: #164aa4; padding-block: 10px; cursor: pointer; }
+.report-line, .report-result { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.client-report > header { align-items: center; }
+.report-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 22px; background: #102e64; color: white; padding: 24px; margin-top: 18px; border-radius: 15px; }
+.report-summary dt { color: #c9dcfe; font-size: 14px; }
+.report-summary dd { font-size: clamp(21px,2.35vw,29px); font-weight: 650; letter-spacing: -.03em; }
+.client-report article { padding: 20px; margin-top: 12px; border-radius: 12px; background: white; border: 1px solid #dae3f1; }
+.report-result { margin-top: 12px; color: #144cae; border-top: 1px solid #e1e8f4; padding-top: 12px; }
+.client-report table { width: 100%; margin: 20px 0; table-layout: fixed; background: white; font-size: clamp(12px,2vw,16px); }
+.client-report th, .client-report td { padding: 13px 10px; border-bottom: 1px solid #dde5f1; text-align: right; }
+.client-report thead { background: #e5edfd; color: #163d85; }
+.client-report th:first-child { text-align: left; width: 31%; }
+.client-report th small { display: block; font-size: 12px; font-weight: 400; }
+.report-account + .report-account { margin-top: 48px; border-top: 2px solid #bed0eb; padding-top: 30px; }
+@media (max-width: 600px) {
+  .client-report th, .client-report td { padding: 10px 3px; }
+  .client-report th:first-child { width: 28%; }
+  .report-summary { grid-template-columns: 1fr 1fr; padding: 16px; gap: 14px; }
+  .client-report th small { font-size: 10px; }
+}

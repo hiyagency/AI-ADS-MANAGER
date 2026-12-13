@@ -61,13 +61,20 @@ function rounded(value: number, precision = 4) {
 
 export function normalizeInsight(insight: MetaInsight, attributionWindows: readonly string[] = []) {
   const actions = insight.actions ?? []
-  const leads = actionTotal(actions, (type) => type === 'lead' || type.endsWith('_lead') || type.includes('lead_grouped'), attributionWindows)
+  // Meta returns rollups alongside their constituent actions.
+  function firstReported(...types: string[]) {
+    const key = types.find((type) => actions.some((action) => action.action_type === type))
+    return key ? actionTotal(actions, (type) => type === key, attributionWindows) : 0
+  }
+  const calls = firstReported('click_to_call_native_call_placed')
+  const leads = firstReported('lead', 'onsite_conversion.lead_grouped', 'leadgen_grouped', 'offsite_conversion.fb_pixel_lead', 'onsite_conversion.lead')
   const messagingConversations = actionTotal(actions, (type) => type.includes('messaging_conversation_started'), attributionWindows)
-  const purchases = actionTotal(actions, (type) => type === 'purchase' || type.endsWith('_purchase') || type.includes('omni_purchase'), attributionWindows)
-  const registrations = actionTotal(actions, (type) => type.includes('complete_registration'), attributionWindows)
+  const purchases = firstReported('omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase')
+  const registrations = firstReported('omni_complete_registration', 'complete_registration', 'offsite_conversion.fb_pixel_complete_registration')
   const contacts = actionTotal(actions, (type) => type === 'contact' || type.endsWith('.contact'), attributionWindows)
   const linkClicks = Math.round(number(insight.inline_link_clicks))
   const resultCandidates: Array<[string, number]> = [
+    ['calls', calls],
     ['messaging_conversation', messagingConversations],
     ['lead', leads],
     ['purchase', purchases],
@@ -117,6 +124,7 @@ export function normalizeInsight(insight: MetaInsight, attributionWindows: reado
     video_thruplays: Math.round(actionTotal(insight.video_thruplay_watched_actions, () => true, attributionWindows)),
     available_metrics: [...new Set(availableMetrics)].sort(),
     result_breakdown: {
+      calls,
       leads: rounded(leads, 2),
       messaging_conversations: rounded(messagingConversations, 2),
       purchases: rounded(purchases, 2),
