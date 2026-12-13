@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { loadAccounts, loadReport } from '../client/data'
 import { outcomeRows, type AccountReport, type Totals } from '../client/report'
-import { Brand } from '../components/ui/Brand'
+import { ClientIdentity } from './ClientIdentity'
+import { CampaignMedia, DailyChart, DailyUpdate } from './ReportInsights'
 import './client-report.css'
 
 type Account = Awaited<ReturnType<typeof loadAccounts>>[number]
@@ -37,18 +38,28 @@ function Report({ report }: { report: AccountReport }) {
   const outcomes = total ? outcomeRows(total).filter(([, count]) => count > 0) : []
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date(report.refreshed))
   return <>
-    <h2>Overview</h2>
     <p>31 days · {date(last.since)} – {date(last.until)} · {zone}</p>
     {total ? <dl className="report-summary">
+      {outcomes.map(([label, count]) => {
+        const related = campaigns.flatMap(c => c.totals && outcomeRows(c.totals).some(([key,n]) => key === label && n > 0) ? [c.totals] : [])
+        const matching = related.reduce((sum,row) => sum + (outcomeRows(row).find(([key]) => key === label)?.[1] ?? 0), 0)
+        const known = matching === count && related.every(row => row.available_metrics.includes('spend') && outcomeRows(row).filter(([,n]) => n > 0).length === 1)
+        return <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd>
+          {known && <small>{money.format(related.reduce((sum,row) => sum + row.spend, 0) / count)} each</small>}
+        </div>
+      })}
       {metrics.slice(0, 3).map(metric => <div key={metric[0]}><dt>{metric[0]}</dt><dd>{stat(total, metric)}</dd></div>)}
-      {outcomes.map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{number.format(count)}</dd></div>)}
     </dl> : <p>No delivery reported in the last 31 completed days.</p>}
+    <DailyUpdate report={report} />
+    <DailyChart report={report} />
     <h2>Campaigns</h2>
     {!campaigns.length && <p>No campaigns yet.</p>}
     {campaigns.map(c => {
       const row = c.totals
       const results = row ? outcomeRows(row).filter(([, count]) => count > 0) : []
       return <article key={c.id}>
+        <CampaignMedia campaign={c} />
+        <div>
         <div className="report-line"><h3>{c.name}</h3><strong>{stat(row, metrics[0])}</strong></div>
         <p>{c.end && c.end < today ? 'Ended' : human(c.status)}{c.objective && ' · ' + human(c.objective)}</p>
         <p>Start · {c.start ? date(c.start) : 'Unavailable'} &nbsp; End · {c.end ? date(c.end) : 'No end date reported'}</p>
@@ -59,6 +70,7 @@ function Report({ report }: { report: AccountReport }) {
             {results.length === 1 && row.available_metrics.includes('spend') && <span>{money.format(row.spend / count)} each</span>}
           </div>)}
         </> : <p>No delivery in this period.</p>}
+        </div>
       </article>
     })}
     <h2>Overall report</h2>
@@ -109,15 +121,14 @@ export function ClientDashboardPage() {
     return () => { ignore = true }
   }, [id])
   return <div className="client-report">
-    <header className="report-line"><Brand />{preview ? <Link to="/admin/clients">Back to clients</Link>
+    <header className="report-line"><strong>HIY Agency</strong>{preview ? <Link to="/admin/clients">Back to clients</Link>
       : <button onClick={async () => setError((await signOut()).error || '')}>Sign out</button>}</header>
-    <main>
-      <h1>{client?.name || 'Client report'}</h1>
+    {id && <ClientIdentity key={id} id={id} name={client?.name} preview={preview}>
       {error && <p role="alert">{error} <button onClick={() => location.reload()}>Retry</button></p>}
       {!error && (!directory || directory.id !== id) && <p role="status">Loading accounts…</p>}
       {directory && directory.id === id && (directory.accounts.length
         ? directory.accounts.map(account => <AccountView key={account.id} clientId={directory.id} account={account} />)
         : <p>No Meta account linked yet.</p>)}
-    </main>
+    </ClientIdentity>}
   </div>
 }

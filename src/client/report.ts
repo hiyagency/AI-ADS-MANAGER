@@ -12,12 +12,14 @@ export function reportPeriods(now: Date, zone: string) {
 
 export type Totals = ReturnType<typeof normalizeInsight>
 export type AccountReport = {
+  daily?: Totals[]
   periods: (ReturnType<typeof reportPeriods>[number] & { totals: Totals | null })[]
   campaigns: {
     id: string
     name: string
     status: string
     objective?: string
+    creatives?: { id: string; name: string; image?: string; video?: string; preview?: string }[]
     start?: string
     end?: string
     totals: Totals | null

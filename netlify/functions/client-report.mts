@@ -1,6 +1,6 @@
 import type { Config } from '@netlify/functions'
 import { authenticatedClient, json, requirePost, respond } from './_lib/server.js'
-import { fetchGraphCollection } from './_lib/metaGraph.js'
+import { fetchGraphCollection, fetchGraphObject } from './_lib/metaGraph.js'
 import { normalizeInsight, type MetaInsight } from '../../src/meta/normalizers.js'
 import { dateInTimeZone } from '../../src/meta/reportingPeriods.js'
 import { reportPeriods, type AccountReport } from '../../src/client/report.js'
@@ -8,6 +8,25 @@ import { reportPeriods, type AccountReport } from '../../src/client/report.js'
 type Schedule = { start_time?: string; end_time?: string; campaign_id: string }
 type Campaign = { id: string; name: string; start_time?: string; stop_time?: string; effective_status: string; objective?: string }
 type Insight = MetaInsight & { campaign_name?: string }
+type Ad = { id: string; name: string; campaign_id: string; preview_shareable_link?: string; creative?: { thumbnail_url?: string; image_url?: string; video_id?: string } }
+
+async function creatives(path: string) {
+  const ads = await fetchGraphCollection<Ad>(path + '/ads', {
+    fields: 'id,name,campaign_id,preview_shareable_link,creative{thumbnail_url,image_url,video_id}',
+  })
+  const videos = [...new Set(ads.flatMap(ad => ad.creative?.video_id ? [ad.creative.video_id] : []))]
+  const sources = new Map<string, string>()
+  for (let offset = 0; offset < videos.length; offset += 5) {
+    await Promise.all(videos.slice(offset, offset + 5).map(async id => {
+      const video = await fetchGraphObject<{ source?: string }>(id, { fields: 'source' }).catch(() => null)
+      if (video?.source) sources.set(id, video.source)
+    }))
+  }
+  return ads.map(ad => ({
+    campaign: ad.campaign_id, id: ad.id, name: ad.name, preview: ad.preview_shareable_link,
+    image: ad.creative?.image_url || ad.creative?.thumbnail_url, video: sources.get(ad.creative?.video_id || ''),
+  }))
+}
 const fields = 'date_start,date_stop,spend,reach,impressions,frequency,clicks,inline_link_clicks,ctr,cpc,cpm,actions,video_play_actions,video_thruplay_watched_actions'
 const cache = new Map<string, { expires: number; report: AccountReport }>()
 
@@ -34,11 +53,17 @@ export default async (request: Request) => respond(async () => {
       time_range: JSON.stringify({ since, until }), use_unified_attribution_setting: 'true',
     })
   }
-  const [windows, rows, campaigns, schedules] = await Promise.all([
+  const [windows, rows, campaigns, schedules, daily, media] = await Promise.all([
     Promise.all(periods.map(period => insights(period, 'account'))),
     insights(periods[2], 'campaign'),
     fetchGraphCollection<Campaign>(path + '/campaigns', { fields: 'id,name,effective_status,objective,start_time,stop_time' }),
     fetchGraphCollection<Schedule>(path + '/adsets', { fields: 'campaign_id,start_time,end_time' }),
+    fetchGraphCollection<Insight>(path + '/insights', {
+      level: 'account', fields: 'date_start,actions,spend', time_increment: '1',
+      time_range: JSON.stringify({ since: periods[2].since, until: periods[2].until }),
+      use_unified_attribution_setting: 'true',
+    }).catch(() => undefined),
+    Promise.race([creatives(path).catch(() => []), new Promise<[]>(resolve => setTimeout(() => resolve([]), 5500))]),
   ])
   const byId = new Map(rows.map(row => [row.campaign_id, row]))
   const all = new Map(campaigns.map(c => [c.id, c]))
@@ -50,6 +75,7 @@ export default async (request: Request) => respond(async () => {
   const local = (value?: string) => value ? dateInTimeZone(new Date(value), zone) : undefined
   const report: AccountReport = {
     zone, currency: account.currency_code, refreshed: now.toISOString(),
+    daily: daily?.map(row => normalizeInsight(row)),
     periods: periods.map((period, i) => ({ ...period, totals: windows[i][0] ? normalizeInsight(windows[i][0]) : null })),
     campaigns: [...all.values()].map(c => {
       const sets = schedules.filter(s => s.campaign_id === c.id)
@@ -58,6 +84,7 @@ export default async (request: Request) => respond(async () => {
       const row = byId.get(c.id)
       return {
         id: c.id, name: c.name, status: c.effective_status, objective: c.objective,
+        creatives: media.filter(ad => ad.campaign === c.id),
         start: local(c.start_time) ?? starts[0],
         end: local(c.stop_time) ?? (sets.length === ends.length ? ends.at(-1) : undefined),
         totals: row ? normalizeInsight(row) : null,

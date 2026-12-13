@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/chivo": "^5.3.0",
+    "@netlify/blobs": "^11.1.13",
     "@supabase/supabase-js": "^2.112.4",
     "lucide-react": "^1.38.0",
     "react": "^19.2.8",
