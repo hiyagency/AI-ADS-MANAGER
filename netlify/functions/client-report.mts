@@ -22,7 +22,14 @@ async function creatives(path: string) {
       if (video?.source) sources.set(id, video.source)
     }))
   }
+  const embeds = new Map<string, string>()
+  await Promise.all(ads.filter(ad => !sources.has(ad.creative?.video_id || '')).slice(0, 8).map(async ad => {
+    const preview = await fetchGraphCollection<{ body: string }>(ad.id + '/previews', { ad_format: 'MOBILE_FEED_STANDARD' }).catch(() => [])
+    const src = preview[0]?.body?.match(/src="(https:\/\/www\.facebook\.com\/ads\/api\/preview_iframe[^"]*)"/)?.[1]
+    if (src) embeds.set(ad.id, src.replaceAll('&amp;', '&'))
+  }))
   return ads.map(ad => ({
+    embed: embeds.get(ad.id),
     campaign: ad.campaign_id, id: ad.id, name: ad.name, preview: ad.preview_shareable_link,
     image: ad.creative?.image_url || ad.creative?.thumbnail_url, video: sources.get(ad.creative?.video_id || ''),
   }))

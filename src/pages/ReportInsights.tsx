@@ -67,13 +67,16 @@ export function DailyChart({ report }: { report: AccountReport }) {
 export function CampaignMedia({ campaign }: { campaign: AccountReport['campaigns'][number] }) {
   const [index, setIndex] = useState(0)
   const [failed, setFailed] = useState('')
+  const [playing, setPlaying] = useState('')
   const ads = campaign.creatives || []
   const ad = ads[index]
   if (!ad) return null
   return <div className="creative">
-    {ad.video && failed !== ad.id
+    {ad.embed && playing === ad.id ? <iframe title={ad.name} src={ad.embed} allowFullScreen width="100%" height="470" /> : ad.video && failed !== ad.id
       ? <video controls playsInline preload="none" poster={ad.image} aria-label={ad.name} src={ad.video} onError={() => setFailed(ad.id)} />
-      : ad.image && <img loading="lazy" src={ad.image} alt={ad.name} />}
+      : ad.embed ? <button className="play-ad" onClick={() => setPlaying(ad.id)}>
+          {ad.image && <img loading="lazy" src={ad.image} alt="" />}▶ Open ad preview
+        </button> : ad.image && <img loading="lazy" src={ad.image} alt={ad.name} />}
     {ads.length > 1 && <select aria-label="Ad creative" value={index} onChange={event => setIndex(Number(event.target.value))}>
       {ads.map((item, i) => <option key={item.id} value={i}>{item.name}</option>)}
     </select>}

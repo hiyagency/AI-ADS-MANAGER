@@ -19,7 +19,7 @@ export type AccountReport = {
     name: string
     status: string
     objective?: string
-    creatives?: { id: string; name: string; image?: string; video?: string; preview?: string }[]
+    creatives?: { id: string; name: string; image?: string; video?: string; preview?: string; embed?: string }[]
     start?: string
     end?: string
     totals: Totals | null

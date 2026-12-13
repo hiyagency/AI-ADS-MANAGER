@@ -48,6 +48,8 @@
 .client-report article > div { min-width: 0; }
 .creative video, .creative img { width: 100%; max-height: 330px; object-fit: contain; border-radius: 15px; background: #111; }
 .creative select { max-width: 100%; padding-block: 8px; }
+.creative .play-ad { flex-direction: column; gap: 8px; width: 100%; }
+.client-report article:has(iframe) { grid-template-columns: minmax(0,1fr); }
 .creative a { display: flex; font-size: 14px; }
 .report-result { margin-top: 18px; padding-top: 15px; border-top: 1px solid #eee; }
 .client-report table { width: 100%; table-layout: fixed; background: white; border-radius: 20px; overflow: hidden; margin: 18px 0; }
