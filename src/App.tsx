@@ -1,18 +1,13 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireRole } from './components/auth/RequireRole'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ClientPortalPage, PortalStatePage } from './pages/PortalPage'
-
 const AdminShell = lazy(async () => ({ default: (await import('./components/admin/AdminShell')).AdminShell }))
-const AdminOverviewPage = lazy(async () => ({ default: (await import('./pages/admin/AdminOverviewPage')).AdminOverviewPage }))
-const AdminClientsPage = lazy(async () => ({ default: (await import('./pages/admin/AdminClientsPage')).AdminClientsPage }))
-const AdminOffersPage = lazy(async () => ({ default: (await import('./pages/admin/AdminOffersPage')).AdminOffersPage }))
-const AdminBillingPage = lazy(async () => ({ default: (await import('./pages/admin/AdminBillingPage')).AdminBillingPage }))
-const AdminMetaPage = lazy(async () => ({ default: (await import('./pages/admin/AdminMetaPage')).AdminMetaPage }))
+const AdminClientsPage = lazy(async () => ({ default: (await import('./pages/admin/ClientsDirectory')).ClientsDirectory }))
 
 function AdminSuspense({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PortalStatePage kind="loading" />}>{children}</Suspense>
@@ -30,11 +25,9 @@ export default function App() {
         </Route>
         <Route element={<RequireRole allowedRoles={['admin']} />}>
           <Route path="/admin" element={<AdminSuspense><AdminShell /></AdminSuspense>}>
-            <Route index element={<AdminSuspense><AdminOverviewPage /></AdminSuspense>} />
+            <Route index element={<Navigate to="/admin/clients" replace />} />
             <Route path="clients" element={<AdminSuspense><AdminClientsPage /></AdminSuspense>} />
-            <Route path="offers" element={<AdminSuspense><AdminOffersPage /></AdminSuspense>} />
-            <Route path="billing" element={<AdminSuspense><AdminBillingPage /></AdminSuspense>} />
-            <Route path="meta" element={<AdminSuspense><AdminMetaPage /></AdminSuspense>} />
+            <Route path="*" element={<Navigate to="/admin/clients" replace />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />

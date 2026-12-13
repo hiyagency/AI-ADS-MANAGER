@@ -439,11 +439,12 @@ async function authenticatedFunction<T extends object = { message?: string }>(pa
   return result as T
 }
 
-export async function inviteClientUser(clientId: string, email: string, displayName: string) {
+export async function inviteClientUser(clientId: string, email: string, displayName: string, password?: string) {
   return authenticatedFunction('/api/invite-client', {
     clientId,
     email: email.trim().toLowerCase(),
     displayName: displayName.trim(),
+    password,
   })
 }
 
