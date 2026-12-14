@@ -34,7 +34,11 @@ export function DailyUpdate({ report }: { report: AccountReport }) {
 }
 
 export function DailyChart({ report }: { report: AccountReport }) {
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState(() => {
+    const totals = report.periods[2].totals
+    const firstOutcome = totals ? outcomeRows(totals).slice(0, 3).findIndex(([, count]) => count > 0) : -1
+    return firstOutcome < 0 ? 3 : firstOutcome
+  })
   const [day, setDay] = useState<number>()
   const labels = ['Calls', 'Leads', 'Messages', 'Spend']
   const rows = new Map(report.daily?.map(row => [row.metric_date, row]))
@@ -45,20 +49,24 @@ export function DailyChart({ report }: { report: AccountReport }) {
     return selected === 3 ? row.spend : outcomeRows(row)[selected][1]
   })
   const max = Math.max(1, ...values.map(value => value ?? 0))
-  const index = day ?? Math.max(0, values.findLastIndex(value => value !== null))
+  const latestResult = values.findLastIndex(value => value !== null && value > 0)
+  const index = day ?? (latestResult >= 0 ? latestResult : days.length - 1)
   const format = new Intl.NumberFormat('en-IN', selected === 3 ? { style: 'currency', currency: report.currency } : {})
   const display = (i: number) => values[i] === null ? 'No figure' : format.format(values[i])
   const label = (i: number) => new Date(days[i] + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short', day: 'numeric' })
   if (!report.daily?.length) return null
   return <div className="trend">
     <div className="report-line"><h3>Daily performance</h3>
-      <div className="switches">{labels.map((name,i) => <button key={name} aria-pressed={i === selected} onClick={() => setSelected(i)}>{name}</button>)}</div>
+      <div className="switches">{labels.map((name,i) => <button key={name} aria-pressed={i === selected} onClick={() => {
+        setSelected(i)
+        setDay(undefined)
+      }}>{name}</button>)}</div>
     </div>
     <output>{label(index)} · {labels[selected]} · {display(index)}</output>
     <div className="bars" aria-label="Daily figures">{days.map((date,i) =>
       <button key={date} aria-label={label(i) + ' ' + labels[selected] + ' ' + display(i)} aria-pressed={i === index}
         onClick={() => setDay(i)} onFocus={() => setDay(i)} onPointerEnter={() => setDay(i)}>
-        <span style={{ height: values[i] === null ? 0 : Math.max(2, (values[i] ?? 0) / max * 100) + '%' }} />
+        <span style={{ height: values[i] ? Math.max(2, values[i] / max * 100) + '%' : 0 }} />
       </button>)}</div>
     <div className="report-line">{[0, 10, 20, 30].map(i => <small key={i}>{label(i)}</small>)}</div>
   </div>
