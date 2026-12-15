@@ -206,7 +206,7 @@ function ClientForm({ edit, clients, onClose, onSaved, onChange }: {
               <option value="">Select an account</option>
               {accounts.map((account) => {
                 const mapping = mapped.get(account.accountId)
-                return <option key={account.accountId} value={account.accountId} disabled={!!mapping && mapping.client_id !== existing?.id}>{account.name} · {account.accountId}{mapping && mapping.client_id !== existing?.id ? ' (already linked)' : ''}</option>
+                return <option key={account.accountId} value={account.accountId} disabled={!!mapping && mapping.client_id !== existing?.id}>{account.name} · {account.accountId}{mapping && mapping.client_id !== existing?.id ? (mapping.active ? ' (already linked)' : ' (disconnected, reserved for previous client)') : ''}</option>
               })}
             </select>
           </label>}
