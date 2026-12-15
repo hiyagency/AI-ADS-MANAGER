@@ -1,20 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { supabase } from '../lib/supabase'
+import { clientTheme, type Theme } from '../client/theme'
 
-type Theme = { name: string; colour: string | null }
 const defaultColour = '#245ad6'
-
-async function clientTheme(clientId: string, colour?: string): Promise<Theme> {
-  const token = (await supabase?.auth.getSession())?.data.session?.access_token
-  if (!token) throw new Error('Please sign in again.')
-  const response = await fetch('/api/client-theme', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clientId, action: colour ? 'colour' : 'read', colour }),
-  })
-  if (!response.ok) throw new Error('Theme unavailable.')
-  return response.json()
-}
 
 export function ClientIdentity({ id, preview, name, children }: {
   id: string
@@ -54,13 +41,14 @@ export function ClientIdentity({ id, preview, name, children }: {
   const initials = title.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
   return <main style={{ '--brand': colour } as CSSProperties}>
     <div className="identity">
-      <span aria-hidden="true">{initials}</span>
+      {theme?.logo ? <img src={theme.logo} alt="" className="client-logo" /> : <span aria-hidden="true">{initials}</span>}
       <h1>{title}</h1>
       {!preview && theme && <label>Theme <input type="color" value={colour} disabled={busy} onChange={event => setColour(event.target.value)} /></label>}
       {!preview && theme && colour !== (theme.colour || defaultColour) &&
         <button disabled={busy} onClick={() => void saveColour()}>{busy ? 'Saving…' : 'Save colour'}</button>}
     </div>
     {error && <p role="alert">{error}</p>}
+    <p className="spend-note"><strong>Ad spend excludes 18% GST.</strong> Meta counts only ads delivered during the selected dates. Your deposit may be higher if funds remain unused or covered ads outside this period.</p>
     {children}
     <footer>
       <strong>Made with love by Abhigyan Pandey, Founder of HIY AGENCY</strong>

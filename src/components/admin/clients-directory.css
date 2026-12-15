@@ -44,3 +44,6 @@
   .directory-entry { grid-template-columns: 1fr; gap: 16px; }
   .directory-heading { align-items: flex-start; }
 }
+
+.directory .logo-thumb { width: 60px; height: 48px; object-fit: contain; }
+.directory .logo-preview { width: 100%; height: 150px; padding: 12px; object-fit: contain; background: #f4f7fb; border-radius: 10px; }

@@ -1,3 +1,4 @@
+import { ClientLogo } from './ClientLogo'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { changeClientPassword, discoverMetaAccounts, disconnectMetaAccount, inviteClientUser, saveClient, saveMetaAccount, setProfileStatus, slugifyClientName, type AvailableMetaAccount } from '../../admin/data'
 import { supabase } from '../../lib/supabase'
@@ -69,7 +70,7 @@ export function ClientsDirectory() {
       <ul className="directory-list">
         {visible.map((client) => (
           <li key={client.id} className="directory-entry">
-            <div><h2>{client.name}</h2>{client.status !== 'active' && <small>Workspace disabled</small>}
+            <div>{!trash && <ClientLogo id={client.id} name={client.name} />}<h2>{client.name}</h2>{client.status !== 'active' && <small>Workspace disabled</small>}
               <div className="directory-actions"><button type="button" onClick={() => setEdit({ kind: 'client', client })}>Edit client</button>{trash ? <button onClick={async () => {
                 const result = await supabase?.from("clients").update({status:"active"}).eq("id",client.id).select("id").single()
                 if (!result?.data) return setError("Could not restore client.")

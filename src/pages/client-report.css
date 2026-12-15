@@ -69,3 +69,7 @@
   .client-report th small { font-size: 10px; }
   .switches button { padding: 0 7px; font-size: 12px; }
 }
+
+.identity .client-logo { width: clamp(64px, 16vw, 112px); height: clamp(56px, 12vw, 80px); object-fit: contain; }
+.client-report .spend-note { margin: 0 0 24px; border-left: 3px solid var(--accent); padding: 6px 14px; line-height: 1.55; }
+.spend-note strong { color: #191a20; }
