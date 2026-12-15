@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { json, requireAdmin, requirePost, requiredServerValue, respond } from './_lib/server.js'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -68,4 +67,3 @@ export default async (request: Request) => respond(async () => {
   return json({ message: password === undefined ? 'Invitation sent and client access attached.' : 'Client login created and attached.', userId }, 201)
 })
 
-export const config: Config = { path: '/api/invite-client' }

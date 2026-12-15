@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { normalizeMetaAccountStatus } from '../../src/meta/normalizers.js'
 import { fetchGraphCollectionWithMeta } from './_lib/metaGraph.js'
 import { json, requireAdmin, requirePost, respond } from './_lib/server.js'
@@ -42,4 +41,3 @@ export default async (request: Request) => respond(async () => {
   })
 })
 
-export const config: Config = { path: '/api/meta-accounts-available' }

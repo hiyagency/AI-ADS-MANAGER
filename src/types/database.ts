@@ -344,6 +344,7 @@ type PaymentInsert = Omit<BaseInsert<PaymentEntry>, 'paid_on' | 'method' | 'refe
 export type Database = {
   public: {
     Tables: {
+      client_branding: TableDefinition<{client_id:string; colour:string|null; logo:string|null}, {client_id:string; colour?:string|null; logo?:string|null}>
       profiles: TableDefinition<Profile, Omit<Partial<Profile>, 'id'> & { id: string }>
       clients: TableDefinition<ClientSummary, Omit<Partial<ClientSummary>, 'name' | 'slug'> & { name: string; slug: string }>
       client_users: TableDefinition<ClientMembership, { client_id: string; user_id: string; created_at?: string }>
@@ -384,6 +385,7 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      check_login_window: { Args: { p_hash: string }; Returns: boolean }
       assign_client_offer: {
         Args: {
           p_client_id: string

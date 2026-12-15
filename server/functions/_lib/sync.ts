@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, SyncTrigger } from '../../../src/types/database.js'
-import { dispatchSecret } from './server.js'
+import { dispatchSecret, requiredServerValue } from './server.js'
 
 export async function settleWithConcurrency<T, R>(
   items: readonly T[],
@@ -30,7 +30,7 @@ export async function settleWithConcurrency<T, R>(
 
 export async function queueAccountSync(
   admin: SupabaseClient<Database>,
-  origin: string,
+  _origin: string,
   metaAccountId: string,
   triggerSource: SyncTrigger,
   requestedBy: string | null,
@@ -56,9 +56,10 @@ export async function queueAccountSync(
   }).select('*').single()
   if (logError || !log) throw new Error('The synchronization log could not be created.')
 
-  const response = await fetch(new URL('/api/meta-sync-worker', origin), {
+  const response = await fetch(new URL('/api/meta-sync-worker', requiredServerValue('PUBLIC_APP_URL')), {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-hiy-sync-secret': dispatchSecret() },
+    redirect: 'error',
     body: JSON.stringify({ metaAccountId: account.id, syncLogId: log.id }),
   })
   if (!response.ok) {

@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { json, requireAdmin, requirePost, respond } from './_lib/server.js'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -23,4 +22,3 @@ export default async (request: Request) => respond(async () => {
   return json({ message: 'Meta account mapping disconnected. Historical reporting data was retained.' })
 })
 
-export const config: Config = { path: '/api/meta-account-disconnect' }

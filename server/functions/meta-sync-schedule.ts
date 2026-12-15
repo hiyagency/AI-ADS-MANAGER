@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { adminClient, errorMessage, optionalServerValue } from './_lib/server.js'
 import { queueAccountSync, settleWithConcurrency } from './_lib/sync.js'
 
@@ -45,4 +44,3 @@ export default async (request: Request) => {
   console.info(`Scheduled Meta synchronization dispatched ${dispatched} account job(s); ${failures.length} dispatch(es) failed.`)
 }
 
-export const config: Config = { schedule: '0 */6 * * *' }

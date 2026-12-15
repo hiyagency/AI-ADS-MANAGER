@@ -4,15 +4,15 @@ import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 
 const read = (path: string) => readFileSync(resolve(path), 'utf8')
-const server = read('netlify/functions/_lib/server.ts')
-const invite = read('netlify/functions/invite-client.mts')
-const worker = read('netlify/functions/meta-sync-worker.mts')
-const schedule = read('netlify/functions/meta-sync-schedule.mts')
-const transport = read('netlify/functions/_lib/metaGraph.ts')
-const discovery = read('netlify/functions/meta-accounts-available.mts')
-const account = read('netlify/functions/meta-account.mts')
-const tokenHealth = read('netlify/functions/meta-token-health.mts')
-const disconnect = read('netlify/functions/meta-account-disconnect.mts')
+const server = read('server/functions/_lib/server.ts')
+const invite = read('server/functions/invite-client.ts')
+const worker = read('server/functions/meta-sync-worker.ts')
+const schedule = read('server/functions/meta-sync-schedule.ts')
+const transport = read('server/functions/_lib/metaGraph.ts')
+const discovery = read('server/functions/meta-accounts-available.ts')
+const account = read('server/functions/meta-account.ts')
+const tokenHealth = read('server/functions/meta-token-health.ts')
+const disconnect = read('server/functions/meta-account-disconnect.ts')
 const normalizers = read('src/meta/normalizers.ts')
 const environment = read('.env.example')
 
@@ -60,8 +60,8 @@ describe('trusted server boundaries', () => {
   })
 
   it('runs every six hours through background dispatch', () => {
-    expect(schedule).toContain("schedule: '0 */6 * * *'")
-    expect(worker).toContain('background: true')
+    expect(read('vercel.json')).toContain('0 */6 * * *')
+    expect(read('api/meta-sync-worker.ts')).toContain('waitUntil(')
     expect(schedule).toContain('settleWithConcurrency')
     expect(schedule).toContain(".order('id', { ascending: true })")
   })
@@ -71,7 +71,7 @@ describe('trusted server boundaries', () => {
     expect(environment).toContain('META_SYNC_ENABLED=false')
   })
 
-  it('lets failed background work reject so Netlify can retry it', () => {
+  it('lets failed background work reject after recording the failure', () => {
     expect(worker).not.toContain('respond(async')
     expect(worker).toContain('throw error')
     expect(worker).toContain("admin.rpc('fail_meta_sync'")

@@ -1,4 +1,3 @@
-import type { Config, Context } from '@netlify/functions'
 import { normalizeInsight, normalizeMetaAccountStatus, moneyFromMinorUnits, type MetaInsight } from '../../src/meta/normalizers.js'
 import { metaAttributionKey, parseMetaAttributionWindows, parseMetaLookbackDays } from '../../src/meta/config.js'
 import { reportingPeriods } from '../../src/meta/reportingPeriods.js'
@@ -24,7 +23,7 @@ function snapshotMetrics(insight: MetaInsight, attributionWindows: readonly stri
   return metrics
 }
 
-export default async (request: Request, context: Context) => {
+export default async (request: Request, context: { requestId?: string }) => {
   try {
     requirePost(request)
     assertInternalRequest(request)
@@ -304,4 +303,3 @@ export default async (request: Request, context: Context) => {
   }
 }
 
-export const config: Config = { path: '/api/meta-sync-worker', background: true }

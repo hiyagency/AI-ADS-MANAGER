@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { fetchMetaTokenHealth } from './_lib/metaGraph.js'
 import { json, requireAdmin, requirePost, respond } from './_lib/server.js'
 
@@ -28,4 +27,3 @@ export default async (request: Request) => respond(async () => {
   return json({ health })
 })
 
-export const config: Config = { path: '/api/meta-token-health' }

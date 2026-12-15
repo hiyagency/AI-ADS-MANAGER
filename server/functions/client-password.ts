@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { requireAdmin, requirePost, respond, json } from './_lib/server.js'
 
 export default async (request: Request) => respond(async () => {
@@ -15,4 +14,3 @@ export default async (request: Request) => respond(async () => {
   const {error} = await admin.auth.admin.updateUserById(profile.data.id,{password:input.password})
   return error ? json({error:'Password change failed. Try a different password.'},400) : json({message:'Password updated.'})
 })
-export const config: Config = {path:'/api/client-password'}

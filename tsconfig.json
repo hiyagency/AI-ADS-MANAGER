@@ -1,5 +1,6 @@
 {
   "files": [],
+  "compilerOptions": {"types":["node"],"module":"nodenext","target":"es2023","skipLibCheck":true,"rewriteRelativeImportExtensions":true},
   "references": [
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" },

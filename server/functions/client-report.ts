@@ -1,4 +1,3 @@
-import type { Config } from '@netlify/functions'
 import { authenticatedClient, json, requirePost, respond } from './_lib/server.js'
 import { fetchGraphCollection, fetchGraphObject } from './_lib/metaGraph.js'
 import { normalizeInsight, type MetaInsight } from '../../src/meta/normalizers.js'
@@ -108,4 +107,3 @@ export default async (request: Request) => respond(async () => {
   return json(report)
 })
 
-export const config: Config = { path: '/api/client-report' }

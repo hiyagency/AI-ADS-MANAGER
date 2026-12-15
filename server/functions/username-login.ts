@@ -1,9 +1,14 @@
-import type { Config } from '@netlify/functions'
+import { ipAddress } from '@vercel/functions'
+import { createHmac } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
-import { adminClient, serverEnvironment, requirePost, respond, json } from './_lib/server.js'
+import { dispatchSecret, adminClient, serverEnvironment, requirePost, respond, json } from './_lib/server.js'
 
 export default async (request: Request) => respond(async () => {
   requirePost(request)
+  const hash = createHmac('sha256',dispatchSecret()).update(ipAddress(request) ?? 'unknown').digest('hex')
+  const limit = await adminClient().rpc('check_login_window',{p_hash:hash})
+  if (limit.error) return json({error:'Sign-in temporarily unavailable.'},503)
+  if (!limit.data) return json({error:'Too many attempts. Please wait a minute.'},429)
   const body = await request.json().catch(() => null)
   const invalid = () => json({ error: 'Incorrect username or password.' }, 401)
   if (typeof body?.username !== 'string' || typeof body.password !== 'string' || !body.password) return invalid()
@@ -19,4 +24,3 @@ export default async (request: Request) => respond(async () => {
   if (!data || !result.session || result.user?.id !== data.id) return invalid()
   return json({access_token:result.session.access_token,refresh_token:result.session.refresh_token})
 })
-export const config: Config = {path:'/api/username-login',rateLimit:{windowLimit:15,windowSize:60,aggregateBy:['ip']}}

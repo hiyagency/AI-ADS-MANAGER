@@ -4,8 +4,7 @@ import type { Database, Profile } from '../../../src/types/database.js'
 type AdminClient = SupabaseClient<Database>
 
 export function optionalServerValue(name: string) {
-  const netlifyValue = typeof Netlify === 'undefined' ? undefined : Netlify.env.get(name)
-  return netlifyValue?.trim() || process.env[name]?.trim()
+  return process.env[name]?.trim()
 }
 
 function required(name: string) {
