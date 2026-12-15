@@ -50,19 +50,22 @@ export default async (request: Request) => respond(async () => {
   const zone = account.timezone_name
   const now = new Date()
   const periods = reportPeriods(now, zone)
-  const key = [body.clientId, body.accountId, account.external_account_id, zone, periods[0].until].join('/')
+  const today = dateInTimeZone(now,zone)
+  const range = body.range === "maximum" ? "maximum" : body.range === "month" ? "month" : "31"
+  const selected = range === "31" ? periods[2] : { label:range === "month" ? "This month" : "Maximum history", since:today.slice(0,7)+"-01", until:today }
+  const key = [range,body.clientId, body.accountId, account.external_account_id, zone, periods[0].until].join('/')
   const cached = cache.get(key)
   if (cached && cached.expires > now.getTime()) return json(cached.report)
   const path = 'act_' + account.external_account_id
-  function insights({ since, until }: typeof periods[number], level: 'account' | 'campaign') {
+  function insights(period: typeof periods[number], level: 'account' | 'campaign') {
     return fetchGraphCollection<Insight>(path + '/insights', {
       level, fields: level === 'campaign' ? 'campaign_id,campaign_name,' + fields : fields,
-      time_range: JSON.stringify({ since, until }), use_unified_attribution_setting: 'true',
+      ...(period === selected && range === "maximum" ? {date_preset:"maximum"} : {time_range: JSON.stringify({ since:period.since, until:period.until })}), use_unified_attribution_setting: 'true',
     })
   }
   const [windows, rows, campaigns, schedules, daily, media] = await Promise.all([
-    Promise.all(periods.map(period => insights(period, 'account'))),
-    insights(periods[2], 'campaign'),
+    Promise.all([...new Set([...periods,selected])].map(period => insights(period, 'account'))),
+    insights(selected, 'campaign'),
     fetchGraphCollection<Campaign>(path + '/campaigns', { fields: 'id,name,effective_status,objective,start_time,stop_time' }),
     fetchGraphCollection<Schedule>(path + '/adsets', { fields: 'campaign_id,start_time,end_time' }),
     fetchGraphCollection<Insight>(path + '/insights', {
@@ -72,6 +75,7 @@ export default async (request: Request) => respond(async () => {
     }).catch(() => undefined),
     Promise.race([creatives(path).catch(() => []), new Promise<[]>(resolve => setTimeout(() => resolve([]), 5500))]),
   ])
+  const summary = windows.at(-1)?.[0]
   const byId = new Map(rows.map(row => [row.campaign_id, row]))
   const all = new Map(campaigns.map(c => [c.id, c]))
   for (const row of rows) {
@@ -81,6 +85,7 @@ export default async (request: Request) => respond(async () => {
   }
   const local = (value?: string) => value ? dateInTimeZone(new Date(value), zone) : undefined
   const report: AccountReport = {
+    selected: {...selected,since:summary?.date_start ?? (range === "maximum" ? "" : selected.since), totals:summary ? normalizeInsight(summary) : null},
     zone, currency: account.currency_code, refreshed: now.toISOString(),
     daily: daily?.map(row => normalizeInsight(row)),
     periods: periods.map((period, i) => ({ ...period, totals: windows[i][0] ? normalizeInsight(windows[i][0]) : null })),

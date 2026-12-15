@@ -15,7 +15,7 @@ const human = (value: string) => value.toLowerCase().replace(/^outcome_/, '').re
 
 function Report({ report }: { report: AccountReport }) {
   const { periods, campaigns, zone, currency } = report
-  const last = periods[2]
+  const last = report.selected ?? periods[2]
   const total = last.totals
   const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits: 2 })
   const metrics = [
@@ -38,7 +38,7 @@ function Report({ report }: { report: AccountReport }) {
   const outcomes = total ? outcomeRows(total).filter(([, count]) => count > 0) : []
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date(report.refreshed))
   return <>
-    <p>31 days · {date(last.since)} – {date(last.until)} · {zone}</p>
+    <p>{last.label} · {last.since ? date(last.since) : "Earliest available"} – {date(last.until)} · {zone}</p>
     {total ? <dl className="report-summary">
       {outcomes.map(([label, count]) => {
         const related = campaigns.flatMap(c => c.totals && outcomeRows(c.totals).some(([key,n]) => key === label && n > 0) ? [c.totals] : [])
@@ -49,9 +49,9 @@ function Report({ report }: { report: AccountReport }) {
         </div>
       })}
       {metrics.slice(0, 3).map(metric => <div key={metric[0]}><dt>{metric[0]}</dt><dd>{stat(total, metric)}</dd></div>)}
-    </dl> : <p>No delivery reported in the last 31 completed days.</p>}
+    </dl> : <p>Meta returned no delivery for this period.</p>}
     <DailyUpdate report={report} />
-    <DailyChart report={report} />
+    <h2>Last 31 completed days</h2><DailyChart report={report} />
     <h2>Campaigns</h2>
     {!campaigns.length && <p>No campaigns yet.</p>}
     {campaigns.map(c => {
@@ -74,7 +74,7 @@ function Report({ report }: { report: AccountReport }) {
       </article>
     })}
     <h2>Overall report</h2>
-    <p>All periods end on {date(last.until)}. The 24 hours cover the previous calendar day in {zone}.</p>
+    <p>Comparison periods end on {date(periods[2].until)}. The 24 hours cover the previous calendar day in {zone}.</p>
     <table aria-label="Account performance comparison">
       <thead><tr><th scope="col">Metric</th>{periods.map(p => <th key={p.label} scope="col">{p.label}<small>From {date(p.since)}</small></th>)}</tr></thead>
       <tbody>
@@ -90,17 +90,19 @@ function Report({ report }: { report: AccountReport }) {
 }
 
 function AccountView({ account, clientId }: { account: Account; clientId: string }) {
+  const [range,setRange] = useState("month")
   const [report, setReport] = useState<AccountReport>()
   const [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
-    loadReport(clientId, account.id, controller.signal).then(setReport).catch(problem => {
+    loadReport(clientId, account.id, controller.signal,range).then(value => {if (!controller.signal.aborted) setReport(value)}).catch(problem => {
       if (!controller.signal.aborted) setError(problem.message)
     })
     return () => controller.abort()
-  }, [clientId, account.id])
+  }, [clientId, account.id, range])
   return <div className="report-account">
     <p>{account.name} · {account.external_account_id}</p>
+    <label>Overview and campaigns <select style={{color:"#142640",background:"white",padding:10,borderRadius:8}} value={range} onChange={e=>{setError("");setReport(undefined);setRange(e.target.value)}}><option value="month">This month including today</option><option value="31">Last 31 completed days</option><option value="maximum">Maximum history</option></select></label>
     {error ? <p role="alert">{error} <button onClick={() => location.reload()}>Retry</button></p>
       : report ? <Report report={report} /> : <p role="status">Loading Meta performance…</p>}
   </div>

@@ -59,7 +59,7 @@ export default async (request: Request) => respond(async () => {
     active: true,
   }
   const result = id
-    ? await admin.from('meta_accounts').update(payload).eq('id', id).select('*').single()
+    ? await admin.from('meta_accounts').update(payload).eq('id', id).eq('client_id',clientId).eq('external_account_id',externalAccountId).select('*').single()
     : await admin.from('meta_accounts').insert(payload).select('*').single()
   if (result.error) {
     return json({

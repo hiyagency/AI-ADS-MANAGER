@@ -28,6 +28,9 @@
 .directory-entry { display: grid; grid-template-columns: 1fr 1.2fr 1.1fr; gap: 20px; padding: 20px; border: 1px solid var(--directory-line); border-radius: 12px; background: #fff; }
 .directory-entry > div { display: grid; align-content: start; justify-items: start; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .directory-entry small { display: block; }
+.directory-actions, .directory-account { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px !important; }
+.directory-account { justify-content: space-between; width: 100%; }
+.directory-danger { color: #a42332 !important; border-color: #e8b8be !important; }
 .directory-label { color: #445873; font-size: 13px; font-weight: 650; }
 .directory-login { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .directory-dialog { position: fixed; inset: 0; width: min(490px, calc(100% - 24px)); max-height: 88vh; margin: auto; overflow: auto; padding: 24px; border: 1px solid var(--directory-line); border-radius: 14px; background: #fff; color: #142640; }

@@ -9,13 +9,13 @@ export async function loadAccounts(clientId: string) {
   return data
 }
 
-export async function loadReport(clientId: string, accountId: string, signal: AbortSignal): Promise<AccountReport> {
+export async function loadReport(clientId: string, accountId: string, signal: AbortSignal, range = "31"): Promise<AccountReport> {
   const token = (await supabase?.auth.getSession())?.data.session?.access_token
   if (!token) throw new Error('Please sign in again.')
   const response = await fetch('/api/client-report', {
     method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ clientId, accountId }),
+    body: JSON.stringify({ clientId, accountId, range }),
   })
   if (!response.ok) throw new Error('Meta reporting is unavailable. Please retry.')
   return response.json()

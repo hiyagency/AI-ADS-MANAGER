@@ -15,12 +15,15 @@ type AvailableAccount = {
 
 export default async (request: Request) => respond(async () => {
   requirePost(request)
-  await requireAdmin(request)
-  const result = await fetchGraphCollectionWithMeta<AvailableAccount>('me/adaccounts', {
+  const { admin } = await requireAdmin(request)
+  const sources = await Promise.allSettled(['me/adaccounts','1082315081636429/owned_ad_accounts','1082315081636429/client_ad_accounts'].map(path => fetchGraphCollectionWithMeta<AvailableAccount>(path, {
     fields: 'id,account_id,name,currency,timezone_name,account_status,business{name}',
-  })
-
-  const accounts = result.data.flatMap((account) => {
+  })))
+  const results = sources.flatMap(s => s.status === "fulfilled" ? [s.value] : [])
+  const { data } = await admin.from("meta_accounts").select("external_account_id,name").eq("active",true)
+  const known: AvailableAccount[] = (data ?? []).map(a => ({account_id:a.external_account_id,name:a.name}))
+  const unique = new Map([...known,...results.flatMap(r=>r.data)].map(a=>[a.account_id ?? a.id?.replace(/^act_/, ""),a]))
+  const accounts = [...unique.values()].flatMap((account) => {
     const accountId = account.account_id ?? account.id?.replace(/^act_/, '')
     if (!accountId || !/^\d+$/.test(accountId)) return []
     return [{
@@ -35,7 +38,7 @@ export default async (request: Request) => respond(async () => {
 
   return json({
     accounts,
-    diagnostics: { pages: result.pages, retries: result.retries },
+    diagnostics: { pages: results.reduce((n,r)=>n+r.pages,0), retries: results.reduce((n,r)=>n+r.retries,0) },
   })
 })
 
