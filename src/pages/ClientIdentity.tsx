@@ -62,6 +62,9 @@ export function ClientIdentity({ id, preview, name, children }: {
     </div>
     {error && <p role="alert">{error}</p>}
     {children}
-    <footer>Reporting by HIY Agency</footer>
+    <footer>
+      <strong>Made with love by Abhigyan Pandey, Founder of HIY AGENCY</strong>
+      <p>The project was coded for transparency, trust and easy use for our beloved clients. HIY genuinely cares about the results and maintains transparency.</p>
+    </footer>
   </main>
 }
