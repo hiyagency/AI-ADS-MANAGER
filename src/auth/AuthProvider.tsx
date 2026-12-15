@@ -193,6 +193,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string): Promise<AuthActionResult> => {
     if (!supabase) return { error: 'Client access is not configured in this environment.' }
+    if (!email.includes('@')) {
+      try {
+        const response = await fetch('/api/username-login', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({username:email,password}),
+        })
+        const session = await response.json()
+        if (!response.ok) return {error:session.error || 'Unable to sign in.'}
+        const {error} = await supabase.auth.setSession(session)
+        return {error:error ? 'Unable to start your session.' : null}
+      } catch { return {error:'Unable to sign in. Please try again.'} }
+    }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error ? messageForAuthError(error) : null }
   }, [])

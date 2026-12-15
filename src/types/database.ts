@@ -24,6 +24,7 @@ type TableDefinition<Row, Insert, Relationships extends readonly unknown[] = []>
 type Timestamped = { created_at: string; updated_at: string }
 
 export type Profile = Timestamped & {
+  username?: string | null
   id: string
   email: string | null
   display_name: string | null

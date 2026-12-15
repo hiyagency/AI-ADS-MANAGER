@@ -9,7 +9,13 @@ export default async (request: Request) => respond(async () => {
   const { admin } = await requireAdmin(request)
   const body = await request.json().catch(() => null) as { clientId?: string; email?: string; displayName?: string; password?: string } | null
   const clientId = body?.clientId?.trim() ?? ''
-  const email = body?.email?.trim().toLowerCase() ?? ''
+  const identifier = body?.email?.trim().toLowerCase() ?? ''
+  const username = identifier.split('@')[0]
+  if (!/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(username)) return json({error:'Invalid username.'},400)
+  const email = identifier.includes('@') ? identifier : crypto.randomUUID() + '@login.hiy.invalid'
+  if (!identifier.includes('@') && !body?.password) return json({error:'Password required.'},400)
+  const {data:used} = await admin.from('profiles').select('id').eq('username',username).maybeSingle()
+  if (used) return json({error:'Username already taken.'},409)
   const displayName = body?.displayName?.trim() ?? ''
   const password = body?.password
   if (password !== undefined && (typeof password !== 'string' || password.length < 12 || password.length > 72)) {
@@ -44,6 +50,7 @@ export default async (request: Request) => respond(async () => {
   const userId = invited.user.id
   const { error: profileError } = await admin.from('profiles').upsert({
     id: userId,
+    username,
     email,
     display_name: displayName,
     role: 'client',

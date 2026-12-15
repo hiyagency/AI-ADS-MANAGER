@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { discoverMetaAccounts, disconnectMetaAccount, inviteClientUser, saveClient, saveMetaAccount, setProfileStatus, slugifyClientName, type AvailableMetaAccount } from '../../admin/data'
+import { changeClientPassword, discoverMetaAccounts, disconnectMetaAccount, inviteClientUser, saveClient, saveMetaAccount, setProfileStatus, slugifyClientName, type AvailableMetaAccount } from '../../admin/data'
 import { supabase } from '../../lib/supabase'
 
 async function loadDirectory() {
@@ -7,7 +7,7 @@ async function loadDirectory() {
   const [clients, memberships, profiles, accounts] = await Promise.all([
     supabase.from('clients').select('id,name,status,contact_email,contact_name,contact_phone,slug').order('name'),
     supabase.from('client_users').select('client_id,user_id'),
-    supabase.from('profiles').select('id,email,status').eq('role', 'client'),
+    supabase.from('profiles').select('id,username,status').eq('role', 'client'),
     supabase.from('meta_accounts').select('id,client_id,external_account_id,name,active').order('name'),
   ])
   if (clients.error || memberships.error || profiles.error || accounts.error) throw new Error('Could not load the client directory.')
@@ -19,7 +19,7 @@ async function loadDirectory() {
 }
 
 type Directory = Awaited<ReturnType<typeof loadDirectory>>
-type Edit = { kind: 'new' } | { kind: 'client' | 'login' | 'account'; client: Directory[number] }
+type Edit = { kind: 'password'; client: Directory[number]; userId: string; username: string } | { kind: 'new' } | { kind: 'client' | 'login' | 'account'; client: Directory[number] }
 
 async function deleteClient(clientId: string) {
   if (!supabase) throw new Error('The portal database is not configured.')
@@ -51,7 +51,7 @@ export function ClientsDirectory() {
     return () => { ignore = true }
   }, [])
   const [trash, setTrash] = useState(false)
-  const visible = (clients ?? []).filter(c => (c.status === 'disabled') === trash).filter((client) => [client.name, ...client.logins.map((login) => login.email), ...client.accounts.map((account) => account.external_account_id)]
+  const visible = (clients ?? []).filter(c => (c.status === 'disabled') === trash).filter((client) => [client.name, ...client.logins.map((login) => login.username), ...client.accounts.map((account) => account.external_account_id)]
     .some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
 
   return (
@@ -62,7 +62,7 @@ export function ClientsDirectory() {
       </div>
       {error && <p className="directory-alert" role="alert">{error} <button onClick={() => void refresh()}>Retry</button></p>}
       {notice && <p role="status" className="directory-notice">{notice}</p>}
-      <label className="directory-search"><span>Find a client</span><input type="search" placeholder="Name, email or ad account ID" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      <label className="directory-search"><span>Find a client</span><input type="search" placeholder="Name, username or ad account ID" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       {!clients && !error && <p role="status">Loading clients…</p>}
       {clients && visible.length === 0 && <p className="directory-empty">{search ? 'No matching clients.' : 'No clients yet. Select Add client to get started.'}</p>}
       <button onClick={() => setTrash(!trash)}>{trash ? "Back to clients" : "Deleted clients"}</button>
@@ -84,7 +84,8 @@ export function ClientsDirectory() {
             <div><span className="directory-label">Login</span>
               {client.logins.map((login) => (
                 <div key={login.id} className="directory-login">
-                  <span>{login.email || 'Client login'}</span>
+                  <span>{login.username || 'Client login'}</span>
+                  <button type="button" onClick={() => setEdit({kind:'password', client,userId:login.id,username:login.username ?? ''})}>Edit password</button>
                   <button type="button" disabled={busyLogin !== null} onClick={async () => {
                     setBusyLogin(login.id)
                     try { await setProfileStatus(login.id, login.status === 'active' ? 'disabled' : 'active'); await refresh() }
@@ -115,6 +116,7 @@ function ClientForm({ edit, clients, onClose, onSaved, onChange }: {
   onChange: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [reveal,setReveal] = useState(false)
   const passwordField = useRef<HTMLInputElement>(null)
   const [accounts, setAccounts] = useState<AvailableMetaAccount[]>([])
   const [discoveryStatus, setDiscoveryStatus] = useState('Loading Meta ad accounts…')
@@ -158,6 +160,11 @@ function ClientForm({ edit, clients, onClose, onSaved, onChange }: {
     }
     setBusy(true)
     try {
+      if (edit.kind === 'password') {
+        await changeClientPassword(edit.client.id,edit.userId,password)
+        onSaved('Password updated for ' + edit.username + '.')
+        return
+      }
       if (edit.kind === 'client') {
         const client = await saveClient({ name, slug: edit.client.slug, status: edit.client.status, contact_name: String(fields.get('contact') ?? ''), contact_email: email, contact_phone: String(fields.get('phone') ?? '') }, edit.client.id)
         onSaved(`${client.name} updated.`)
@@ -165,7 +172,7 @@ function ClientForm({ edit, clients, onClose, onSaved, onChange }: {
       }
       if (edit.kind === 'new' && !state) {
         const slug = (slugifyClientName(name) || 'client').slice(0, 70).replace(/-+$/, '')
-        const client = await saveClient({ name, slug: `${slug}-${crypto.randomUUID().slice(0, 8)}`, status: 'active', contact_email: email, contact_name: '', contact_phone: '' })
+        const client = await saveClient({ name, slug: `${slug}-${crypto.randomUUID().slice(0, 8)}`, status: 'active', contact_email: '', contact_name: '', contact_phone: '' })
         state = { id: client.id, name, email, loginReady: false }
         setCreated(state)
         onChange()
@@ -192,13 +199,21 @@ function ClientForm({ edit, clients, onClose, onSaved, onChange }: {
   return (
     <dialog ref={dialog} className="directory-dialog" aria-labelledby="directory-dialog-title" onCancel={(event) => { event.preventDefault(); if (!busy) onClose() }}>
       <form onSubmit={(event) => void submit(event)}>
-        <h2 id="directory-dialog-title">{edit.kind === 'new' ? 'Add client' : edit.kind === 'client' ? 'Edit client' : edit.kind === 'login' ? 'Add login' : 'Link ad account'}</h2>
+        <h2 id="directory-dialog-title">{edit.kind === 'new' ? 'Add client' : edit.kind === 'password' ? 'Edit password' : edit.kind === 'client' ? 'Edit client' : edit.kind === 'login' ? 'Add login' : 'Link ad account'}</h2>
         {existing && <p>{existing.name}</p>}
         {edit.kind === 'client' && <><label>Client name<input value={clientForm.name} onChange={(event) => setClientForm({ ...clientForm, name: event.target.value })} required /></label><label>Contact name<input name="contact" defaultValue={edit.client.contact_name ?? ""} /></label><label>Phone<input name="phone" defaultValue={edit.client.contact_phone ?? ""} /></label><small>Contact details do not change login credentials.</small><label>Contact email<input type="email" value={clientForm.email} onChange={(event) => setClientForm({ ...clientForm, email: event.target.value })} /></label></>}
         {edit.kind === 'new' && <label>Client name<input name="name" required maxLength={120} readOnly={!!created} /></label>}
         {(edit.kind === 'new' || edit.kind === 'login') && <>
-          <label>Login email<input name="email" required type="email" maxLength={320} readOnly={!!created} /></label>
-          {!created?.loginReady && <label>Initial password<input ref={passwordField} name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /><small>Use at least 12 characters.</small></label>}
+          <label>Username<input name="email" autoCapitalize="none" autoComplete="off" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,39}" maxLength={40} readOnly={!!created} /><small>3–40 characters. Start with a letter or number. Dots, underscores and hyphens are allowed.</small></label>
+
+        </>}
+        {edit.kind === 'password' && <strong>Username · {edit.username}</strong>}
+        {['new','login','password'].includes(edit.kind) && !created?.loginReady && <>
+          <label>{edit.kind === 'password' ? 'New password' : 'Initial password'}
+            <input ref={passwordField} name="password" type={reveal ? 'text' : 'password'} required minLength={12} maxLength={72} autoComplete="new-password" />
+            <small>Use at least 12 characters. Saved passwords cannot be viewed.</small>
+          </label>
+          <button type="button" aria-pressed={reveal} onClick={() => setReveal(!reveal)}>{reveal ? 'Hide password' : 'Show password'}</button>
         </>}
         {wantsAccount && <>
           {!!accounts.length && <label>Choose a Meta ad account
@@ -214,7 +229,7 @@ function ClientForm({ edit, clients, onClose, onSaved, onChange }: {
           <label>Meta ad account ID {edit.kind === 'new' && '(optional)'}<input value={accountId} onChange={(event) => setAccountId(event.target.value)} required={edit.kind === 'account'} placeholder="Enter the account ID" /></label>
         </>}
         {error && <p className="directory-alert" role="alert">{error}</p>}
-        <footer><button type="button" disabled={busy} onClick={onClose}>Close</button><button type="submit" className="directory-primary" disabled={busy}>{busy ? 'Saving…' : edit.kind === 'account' ? 'Link account' : edit.kind === 'client' ? 'Save changes' : 'Save client login'}</button></footer>
+        <footer><button type="button" disabled={busy} onClick={onClose}>Close</button><button type="submit" className="directory-primary" disabled={busy}>{busy ? 'Saving…' : edit.kind === 'account' ? 'Link account' : edit.kind === 'client' ? 'Save changes' : edit.kind === 'password' ? 'Save password' : 'Save client login'}</button></footer>
       </form>
     </dialog>
   )

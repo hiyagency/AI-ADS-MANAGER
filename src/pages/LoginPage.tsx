@@ -132,15 +132,15 @@ function LoginForm() {
         <p className="login-intro">Access your advertising dashboard.</p>
         <form onSubmit={(event) => void submit(event)}>
           <label htmlFor="login-email">
-            Email
+            Username
             <input
               id="login-email"
-              name="email"
+              name="username"
               required
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              placeholder="you@company.com"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              placeholder="Enter your username"
               value={email}
               disabled={submitting}
               aria-invalid={Boolean(formError)}
@@ -175,7 +175,7 @@ function LoginForm() {
           </Button>
           {formError && <p id="login-error" className="login-notice login-notice--error" role="alert"><CircleAlert size={16} />{formError}</p>}
         </form>
-        <Link to="/forgot-password" className="login-back">Forgot your password?</Link>
+
         <p className="login-support">Client access is provided by HIY AGENCY.</p>
         <Link to="/" className="login-back"><ArrowLeft size={15} /> Back to website</Link>
       </div>
@@ -303,7 +303,7 @@ function SetPassword({ link, backToLogin }: { link: PasswordLink; backToLogin: (
           <p className="login-intro">{complete
             ? 'Sign in with your email and new password.'
             : 'This link may have expired or already been used. Request a new password reset link or contact HIY AGENCY.'}</p>
-          {invalid && <Link to="/forgot-password" className="login-back">Request a new reset link</Link>}
+
         </>
       ) : verified ? (
         <form onSubmit={(event) => void savePassword(event)}>

@@ -476,3 +476,7 @@ export async function disconnectMetaAccount(metaAccountId: string) {
 export async function requestMetaSync(metaAccountId: string) {
   return authenticatedFunction('/api/meta-sync', { metaAccountId })
 }
+
+export function changeClientPassword(clientId: string, userId: string, password: string) {
+  return authenticatedFunction('/api/client-password', {clientId,userId,password})
+}
